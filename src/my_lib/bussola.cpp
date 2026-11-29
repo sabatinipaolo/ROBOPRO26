@@ -22,9 +22,8 @@ void Bussola_class::aggiorna_angolo()
 {
   sensors_event_t event;
   Bussola.getEvent(&event);
-  float beta =  event.orientation.x;
-  angolo= (event.orientation.x >180 )? beta - 360.0 : beta ; 
-  angolo=-angolo;
+
+  angolo = -((event.orientation.x > 180) ? event.orientation.x - 360.0 : event.orientation.x);
 }
 
 Bussola_class Bussola;

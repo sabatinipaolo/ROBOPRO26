@@ -66,6 +66,29 @@ void Controller_class::trasla(float alfa, int velocita)
     Motore_PS.muovi(vps);
 }
 
+void Controller_class::roto_trasla(float alfa, int velocita, float omega)
+{   //TODO: ottimizzare 
+    
+    float alfa_rad = alfa * pi / 180.0f;
+
+    float cosa = cos(alfa_rad + quarantacinque_rad);
+    float sina = sin(alfa_rad + quarantacinque_rad);
+
+    float appo_sina=-velocita * sina;
+
+    int vad = static_cast<int>(appo_sina + omega);
+    int vps = static_cast<int>(-appo_sina + omega);
+
+    float appo_cosa=velocita * cosa ;
+    int vas = static_cast<int>(appo_cosa+omega);
+    int vpd = static_cast<int>(-appo_cosa+omega);
+
+    Motore_AD.muovi(vad);
+    Motore_PD.muovi(vpd);
+    Motore_AS.muovi(vas);
+    Motore_PS.muovi(vps);
+}
+
 void Controller_class::trasla_max(float alfa)
 {   //TODO: ottimizzare 
     
@@ -95,6 +118,40 @@ void Controller_class::trasla_max(float alfa)
     Motore_PD.muovi(vpd);
     Motore_AS.muovi(vas);
     Motore_PS.muovi(vps);
+}
+
+void Controller_class::roto_trasla_max(float alfa, float omega)
+{   //TODO: ottimizzare 
+    
+    float alfa_rad = alfa * pi / 180.0f;
+
+    float cosa = cos(alfa_rad + quarantacinque_rad);
+    float sina = sin(alfa_rad + quarantacinque_rad);
+
+    float appo_sina= -sina;
+
+    float vad = (appo_sina + omega);
+    float vps = (-appo_sina + omega);
+
+    float appo_cosa=  cosa ;
+    float vas =(appo_cosa+omega);
+    float vpd =(-appo_cosa+omega);
+
+    float max = vad;
+    if (  vps > max) max=vps;
+    if (  vas > max) max=vas;
+    if (  vpd > max) max=vpd;
+
+    float k= 250/max;
+    vad *= k;
+    vps *= k;
+    vas *= k;
+    vpd *= k;
+
+    Motore_AD.muovi(static_cast<int>( vad) );
+    Motore_PD.muovi(static_cast<int>( vpd) );
+    Motore_AS.muovi(static_cast<int>( vas) );
+    Motore_PS.muovi(static_cast<int>( vps) );
 }
 
 /*            N

@@ -10,8 +10,10 @@ public:
     void stop();
 
     void trasla(float alfa, int velocita);
+    void roto_trasla(float alfa, int velocita, float omega);
     void trasla_max(float alfa);
-
+    void roto_trasla_max(float alfa, float omega);
+   
     void trasla_nord(int pwm);
     void trasla_nord_est(int pwm);
     void trasla_est(int pwm);

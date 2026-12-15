@@ -34,6 +34,9 @@ public:
     static void ISR_encoder_Motore_AS();
 
     static void aggiorna_RPM_dei_quattro_motori();
+
+    void cose_che_deve_fare_nel_loop();
+
     float output_pid_omega;
 
 private:

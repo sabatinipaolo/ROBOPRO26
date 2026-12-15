@@ -1,6 +1,10 @@
 #ifndef CONTROLLER_HPP
 #define CONTROLLER_HPP
 
+#include <QuickPID.h>
+
+constexpr int  INTERVALLO_CAMPIONAMENTO_PID = 1000; // ms 
+
 class Controller_class
 {
 public:
@@ -30,8 +34,16 @@ public:
     static void ISR_encoder_Motore_AS();
 
     static void aggiorna_RPM_dei_quattro_motori();
+    float output_pid_omega;
 
 private:
+    HardwareTimer *Timer_per_pid;
+    void ISR_PID();
+
+    float heading_attuale;
+    float heading_target;
+  
+    QuickPID PID_angolo;
 };
 
 extern Controller_class Controller;

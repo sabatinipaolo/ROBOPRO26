@@ -2,19 +2,22 @@
 #include "controller.hpp"
 #include "motori.hpp"
 #include "robopropin.h"
+#include "bussola.hpp"
+#include <functional>
 
 constexpr float radice2_su2 = 0.70710678118654752440084436210485;
 constexpr float pi = 3.14159265358979323846;
 constexpr float quarantacinque_rad = 45 * pi / 180.0f;
 
 
-Controller_class::Controller_class()
+Controller_class::Controller_class() : heading_attuale(0), heading_target(0), PID_angolo(&heading_attuale, &output_pid_omega, &heading_target)
 {
-    init();
+    //init();
 };
 
 void Controller_class::init()
 {
+    Bussola.begin();
     for (int i = 0; i < 4; i++)
         Motori[i].stop();
     // TODO testare Motore_XX.pin_enc1 per eliminare PIN_ENC e include roboproppin.h
@@ -22,6 +25,22 @@ void Controller_class::init()
     attachInterrupt(digitalPinToInterrupt(PIN_ENC_PD1), ISR_encoder_Motore_PD, RISING);
     attachInterrupt(digitalPinToInterrupt(PIN_ENC_PS1), ISR_encoder_Motore_PS, RISING);
     attachInterrupt(digitalPinToInterrupt(PIN_ENC_AS1), ISR_encoder_Motore_AS, RISING);
+
+
+    PID_angolo.SetSampleTimeUs(INTERVALLO_CAMPIONAMENTO_PID * 1000);
+    PID_angolo.SetOutputLimits(-255, 255);
+    PID_angolo.SetMode(QuickPID::Control::timer);
+    PID_angolo.SetTunings(0.5, 0.0, 0.0);
+    
+    
+    Timer_per_pid = new HardwareTimer(TIM9); // TODO: definire alias per TIM9 e spostare in robopin.h
+
+    Timer_per_pid->setOverflow(1000 / INTERVALLO_CAMPIONAMENTO_PID, HERTZ_FORMAT);
+    
+    //per passare una funzione non statica si usa il bind (o lambda che cattura this...)  
+    Timer_per_pid->attachInterrupt(std::bind(&Controller_class::ISR_PID, this));
+    
+    Timer_per_pid->resume();
 }
 
 void Controller_class::stop(){
@@ -251,5 +270,14 @@ void Controller_class::aggiorna_RPM_dei_quattro_motori()
         Motori[i].aggiorna_lettura_rpm();
     }
 }
+void Controller_class::ISR_PID()
+{
+//legge bussola
+    Bussola.aggiorna_angolo();
+    heading_attuale= Bussola.get_angolo();
 
+    PID_angolo.Compute();
+
+    
+}
 Controller_class Controller;

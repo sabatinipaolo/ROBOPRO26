@@ -7,19 +7,21 @@ void setup()
     Oled.begin();  //BUG collisione su I2C!!
     Serial.begin();
     delay(10);
+    //Controller.muovi(0);
+    Controller.stop();
 }
 float f=0;
 void loop()
 {
     
-    Serial.print("attuale=");
-    Serial.println(Bussola.get_angolo());
-    Serial.print("outpid=");
-    Serial.println(Controller.output_pid_omega);
-    Oled.stampa4float(Bussola.get_angolo(),0,Controller.output_pid_omega,f); //BUG collisione su I2C!!
+    // Serial.print("attuale=");
+    // Serial.println(Bussola.get_angolo());
+    // Serial.print("outpid=");
+    // Serial.println(Controller.output_pid_omega);
+    Oled.stampa4float(Controller.heading_attuale,Bussola.get_angolo(),Controller.output_pid_omega,1); //BUG collisione su I2C!!
 
     Controller.cose_che_deve_fare_nel_loop();
-    delay(100);
+    delay(10);
 }
 
 /* al momento del commit 291e98b892b0522124e1cf75e8c705d67e84a3f0 

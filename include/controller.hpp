@@ -3,7 +3,8 @@
 
 #include <QuickPID.h>
 
-constexpr int  INTERVALLO_CAMPIONAMENTO_PID = 1000; // ms 
+constexpr int  INTERVALLO_CAMPIONAMENTO_PID = 20; // ms 
+constexpr int MAX_PWM=200;
 
 class Controller_class
 {
@@ -12,6 +13,7 @@ public:
     void init();
 
     void stop();
+    void muovi(float alfa);
 
     void trasla(float alfa, int velocita);
     void roto_trasla(float alfa, int velocita, float omega);
@@ -37,16 +39,19 @@ public:
 
     void cose_che_deve_fare_nel_loop();
 
-    float output_pid_omega;
-
+    float output_pid_omega; //TODO: rendere privata
+    float heading_attuale; //TODO: rendere privata
 private:
     HardwareTimer *Timer_per_pid;
     void ISR_PID();
 
-    float heading_attuale;
     float heading_target;
-  
     QuickPID PID_angolo;
+
+    int in_moto; 
+    void cinematica_inversa( float alfa, float omega, float & vas, float & vps, float & vpd, float & vad );
+    void attua_max( float vas, float vps, float vpd, float vad );
+
 };
 
 extern Controller_class Controller;

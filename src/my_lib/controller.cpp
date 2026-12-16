@@ -10,7 +10,7 @@ constexpr float pi = 3.14159265358979323846;
 constexpr float quarantacinque_rad = 45 * pi / 180.0f;
 
 
-Controller_class::Controller_class() : heading_attuale(0), heading_target(0), PID_angolo(&heading_attuale, &output_pid_omega, &heading_target)
+Controller_class::Controller_class() :in_moto(0), heading_attuale(0), heading_target(0), PID_angolo(&heading_attuale, &output_pid_omega, &heading_target)
 {
     //init();
 };
@@ -30,8 +30,16 @@ void Controller_class::init()
     PID_angolo.SetSampleTimeUs(INTERVALLO_CAMPIONAMENTO_PID * 1000);
     PID_angolo.SetOutputLimits(-255, 255);
     PID_angolo.SetMode(QuickPID::Control::timer);
-    PID_angolo.SetTunings(0.5, 0.0, 0.0);
-    
+    PID_angolo.SetControllerDirection(QuickPID::Action::reverse);
+    //PID_angolo.SetTunings(0.05, 0.0, 0.0); //batterie, maxpwm 
+    //PID_angolo.SetTunings(0.01, 0.0, 0.0); //batterie, max_pwm 200 : abbastanza bene
+    //PID_angolo.SetTunings(0.0250, 0.0, 0.0); //batterie, max_pwm 200 : bene
+      PID_angolo.SetTunings(0.0265, 0.0, 0.0); //batterie, max_pwm 200 : bene
+    //PID_angolo.SetTunings(0.0281, 0.0, 0.0); //batterie, max_pwm 200 : oscilla
+    //PID_angolo.SetTunings(0.0312, 0.0, 0.0); //batterie, max_pwm 200 : oscilla
+   
+    //PID_angolo.SetTunings(0.0375, 0.0, 0.0); //batterie, max_pwm 200 : oscilla
+   
     
     Timer_per_pid = new HardwareTimer(TIM9); // TODO: definire alias per TIM9 e spostare in robopin.h
 
@@ -44,10 +52,18 @@ void Controller_class::init()
 }
 
 void Controller_class::stop(){
+        in_moto = 0;
         for (int i=0 ; i<4; i++) 
             Motori[i].stop();
     }
 
+void Controller_class::muovi(float alfa){
+    in_moto=1;
+    float vas,vps,vpd,vad;
+    cinematica_inversa(alfa,0,vas,vps,vpd,vad);
+    attua_max(vas,vps,vpd,vad);
+    //TODO: reset pid?!
+}
 
 /* adottata convenzione  ROS vedi: https://control.ros.org/rolling/doc/ros2_controllers/doc/mobile_robot_kinematics.html#omnidirectional-wheeled-mobile-robots
                           ^  x
@@ -64,6 +80,42 @@ void Controller_class::stop(){
                   \       |       / 
                    -      |      +
 */
+
+void Controller_class::cinematica_inversa( float alfa, float omega, float & vas, float & vps, float & vpd, float & vad )
+{
+    float alfa_rad = alfa * pi / 180.0f;
+
+    float cosa = cos(alfa_rad + quarantacinque_rad)*in_moto;
+    float sina = sin(alfa_rad + quarantacinque_rad)*in_moto;
+    
+    vad = -sina + omega;
+    vps =  sina + omega;
+
+    vas =  cosa + omega;
+    vpd = -cosa + omega;
+
+}
+
+void Controller_class::attua_max(float vas, float vps, float vpd, float vad)
+{
+    float max = std::max({abs(vad), abs(vps), abs(vas), abs(vpd)});
+    if (max == 0)
+        vad = vps = vas = vpd = 0;
+    else
+    {
+        float k = MAX_PWM / max;
+
+        vad = vad * k;
+        vps = vps * k;
+        vas = vas * k;
+        vpd = vpd * k;
+    }
+
+    Motore_AD.muovi(static_cast<int>(vad));
+    Motore_PD.muovi(static_cast<int>(vpd));
+    Motore_AS.muovi(static_cast<int>(vas));
+    Motore_PS.muovi(static_cast<int>(vps));
+}
 
 void Controller_class::trasla(float alfa, int velocita)
 {   //TODO: ottimizzare 
@@ -274,9 +326,14 @@ void Controller_class::ISR_PID()
 {
     heading_attuale= Bussola.get_angolo();
 
-    PID_angolo.Compute();
+    if ( abs(heading_attuale - heading_target) < 1 )
+        output_pid_omega = 0;
+    else
+        PID_angolo.Compute();
 
-    
+    float vas, vps, vpd, vad;
+    cinematica_inversa(heading_target, output_pid_omega, vas, vps, vpd, vad);
+    attua_max(vas, vps, vpd, vad);
 }
 
 void Controller_class::cose_che_deve_fare_nel_loop()

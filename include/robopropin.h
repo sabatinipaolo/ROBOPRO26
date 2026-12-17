@@ -40,4 +40,15 @@
 #define PIN_ENC_AS1 PA7 // EXTI7
 #define PIN_ENC_AS2 PB3 // EXTI3
 
+
+#define PIN_BNO_SCL PB6    // PB6  SCL i2c 1 (default)
+#define PIN_BNO_SDA PB7    // PB7  SDA i2c 1 (default)
+#define PIN_BNO_INT PA2 
+
+//#define PIN_OLED_SCL PB10  // PB10 i2c2 SCL (default)
+//#define PIN_OLED_SDA PB11  // PB11 i2c2 SDA (default) NON ESPOSTO SU BLACK PILL!!!
+
+//PIN NON DISPONIBILI:
+// PA11 / PA12  seriale CDC via USB 
+
 #endif // ROBOPROPIN_H

@@ -7,7 +7,11 @@
 #include "controller.hpp"
 #undef private
 
-
+#ifndef __FPU_USED
+#warning "FPU non definito"
+#elif __FPU_USED == 0
+#warning "FPU non abilitato (__FPU_USED == 0)"
+#endif
 
 void setup() {
     Serial.begin();
@@ -19,19 +23,31 @@ void setup() {
 }
 
 void loop() {
-
-    float alfa=random(1,100);
-    int velocita= random(1,200);
-    float omega = random(1,10);
+    const int N = 1000;
+    volatile float accum = 0.0f;
     float vas, vps, vpd, vad;
 
-    unsigned long int prima = micros(),delta;
-    Controller.cinematica_inversa(alfa, velocita,omega, vas, vps, vpd, vad);
-    delta= micros() - prima;
-    Serial.println(vas+vpd+vps+vad);
-    Serial.println();
-    Serial.println(delta);
-    delay (1000);
-      
-}
+    // Warm-up: 10 chiamate fuori dalla misura
+    for (int i = 0; i < 10; i++) {
+        float alfa = (float)(i % 100) + 1.0f;
+        int velocita = (i % 200) + 1;
+        float omega = (float)(i % 10) + 1.0f;
+        Controller.cinematica_inversa(alfa, velocita, omega, vas, vps, vpd, vad);
+        accum += vas + vps + vpd + vad;
+    }
 
+    unsigned long t0 = micros();
+    for (int i = 0; i < N; i++) {
+        float alfa = (float)(i % 100) + 1.0f;      // input variabile, costo trascurabile
+        int velocita = (i % 200) + 1;
+        float omega = (float)(i % 10) + 1.0f;
+        Controller.cinematica_inversa(alfa, velocita, omega, vas, vps, vpd, vad);
+        accum += vas + vps + vpd + vad;            // accumula: impedisce l'eliminazione
+    }
+    unsigned long delta = micros() - t0;
+
+    Serial.print("tempo per chiamata (us): ");
+    Serial.println((float)delta / N, 4);           // media, con 4 decimali
+
+    delay(1000);
+}

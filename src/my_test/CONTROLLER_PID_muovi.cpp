@@ -4,12 +4,15 @@
 #include "motori.hpp"
 
 void setup()
-{   Controller.init();
+{   
     Oled.begin();  //BUG collisione su I2C!!
     //Serial.begin();
     delay(10);
 
-    Controller.muovi(45);
+    Controller.init();
+    Controller.pid_begin();
+    Controller.muovi(0);
+    //Controller.muovi(0,100);
 }
 float f=0;
 void loop()

@@ -11,22 +11,73 @@ class Controller_class
 public:
     Controller_class();
     void init();
+    void pid_begin(){ Timer_per_pid->resume();}
+    void pid_stop(){Timer_per_pid->pause();}
+
+
 
     void stop();
     void muovi(float alfa);
+    void muovi(float alfa, int velocita);
+    /**
+     * @brief USARE CON PID DISABILITATO
+     *  rototrasla il robot
+     */
+    void muovi(float alfa, int velocita, float omega);
 
+    /**
+     * @brief DEPRECATED usare muovi( float alfa,int velocita)
+     */
     void trasla(float alfa, int velocita);
+    
+    /**
+     * @brief DEPRECATED usare muovi( float alfa,int velocita,float omega)
+     */
     void roto_trasla(float alfa, int velocita, float omega);
+
+    /**
+     * @brief DEPRECATED usare muovi( float alfa)
+     */
     void trasla_max(float alfa);
+
+    /**
+     * @brief DEPRECATED 
+     */
     void roto_trasla_max(float alfa, float omega);
    
+    /**
+     * @brief DEPRECATED 
+     */
     void trasla_nord(int pwm);
+
+    /**
+     * @brief DEPRECATED 
+     */
     void trasla_nord_est(int pwm);
-    void trasla_est(int pwm);
+
+    /**
+     * @brief DEPRECATED 
+     */    void trasla_est(int pwm);
     void trasla_sud_est(int pwm);
+
+    /**
+     * @brief DEPRECATED 
+     */
     void trasla_sud(int pwm);
+
+    /**
+     * @brief DEPRECATED 
+     */
     void trasla_sud_ovest(int pwm );
+
+    /**
+     * @brief DEPRECATED 
+     */
     void trasla_ovest(int pwm);
+
+    /**
+     * @brief DEPRECATED 
+     */
     void trasla_nord_ovest(int pwm);
     
     // 4 ISR static
@@ -48,9 +99,12 @@ private:
     float heading_target;
     QuickPID PID_angolo;
 
+    float velocita=0;
+    bool usa_la_massima_velocita=0;
     int in_moto; 
-    void cinematica_inversa( float alfa, float omega, float & vas, float & vps, float & vpd, float & vad );
-    void attua_max( float vas, float vps, float vpd, float vad );
+    void cinematica_inversa( float alfa, int velocita,float omega, float & vas, float & vps, float & vpd, float & vad );
+    void cinematica_inversa_max( float alfa,float omega, float & vas, float & vps, float & vpd, float & vad );
+    void attua(float vas, float vps, float vpd, float vad);
 
 };
 

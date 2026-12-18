@@ -48,22 +48,44 @@ void Controller_class::init()
     //per passare una funzione non statica si usa il bind (o lambda che cattura this...)  
     Timer_per_pid->attachInterrupt(std::bind(&Controller_class::ISR_PID, this));
     
-    Timer_per_pid->resume();
 }
 
 void Controller_class::stop(){
         in_moto = 0;
+        velocita=0;
+        usa_la_massima_velocita=false;
+        heading_target=heading_attuale;
         for (int i=0 ; i<4; i++) 
             Motori[i].stop();
     }
 
 void Controller_class::muovi(float alfa){
     in_moto=1;
+    velocita=MAX_PWM;//in realta' non serve, perché poi sara' attuata la massima velocita' 
+    usa_la_massima_velocita=true;
+
     float vas,vps,vpd,vad;
-    cinematica_inversa(alfa,0,vas,vps,vpd,vad);
-    attua_max(vas,vps,vpd,vad);
+    cinematica_inversa_max(alfa,0,vas,vps,vpd,vad);
+    attua(vas,vps,vpd,vad);
     //TODO: reset pid?!
 }
+
+void Controller_class::muovi(float alfa, int velocita)
+{
+    muovi(alfa, velocita, 0);
+};
+void Controller_class::muovi(float alfa, int velocita, float omega)
+{   //TODO: disabilitare il pid? certo l'intestazione 
+    //      cambia ad una velocità omega,
+    //      il pid agisce  
+    in_moto = 1;
+    this->velocita = velocita;
+    usa_la_massima_velocita = false;
+
+    float vas, vps, vpd, vad;
+    cinematica_inversa(alfa, velocita, omega, vas, vps, vpd, vad);
+    attua(vas, vps, vpd, vad);
+};
 
 /* adottata convenzione  ROS vedi: https://control.ros.org/rolling/doc/ros2_controllers/doc/mobile_robot_kinematics.html#omnidirectional-wheeled-mobile-robots
                           ^  x
@@ -81,41 +103,44 @@ void Controller_class::muovi(float alfa){
                    -      |      +
 */
 
-void Controller_class::cinematica_inversa( float alfa, float omega, float & vas, float & vps, float & vpd, float & vad )
+void Controller_class::cinematica_inversa( float alfa, int velocita, float omega, float & vas, float & vps, float & vpd, float & vad )
 {
     float alfa_rad = alfa * pi / 180.0f;
 
-    float cosa = cos(alfa_rad + quarantacinque_rad)*in_moto;
-    float sina = sin(alfa_rad + quarantacinque_rad)*in_moto;
+    float coseno = velocita * cos(alfa_rad + quarantacinque_rad) * in_moto;
+    float seno   = velocita * sin(alfa_rad + quarantacinque_rad) * in_moto;
     
-    vad = -sina + omega;
-    vps =  sina + omega;
+    vad = -seno + omega;
+    vps =  seno + omega;
 
-    vas =  cosa + omega;
-    vpd = -cosa + omega;
+    vas =  coseno + omega;
+    vpd = -coseno + omega;
 
 }
-
-void Controller_class::attua_max(float vas, float vps, float vpd, float vad)
+void Controller_class::cinematica_inversa_max(float alfa, float omega, float &vas, float &vps, float &vpd, float &vad)
 {
+    cinematica_inversa(alfa, 1, omega, vas, vps, vpd, vad);
+
     float max = std::max({abs(vad), abs(vps), abs(vas), abs(vpd)});
     if (max == 0)
         vad = vps = vas = vpd = 0;
     else
     {
         float k = MAX_PWM / max;
-
         vad = vad * k;
         vps = vps * k;
         vas = vas * k;
         vpd = vpd * k;
     }
+}
 
+void Controller_class::attua(float vas, float vps, float vpd, float vad){   
     Motore_AD.muovi(static_cast<int>(vad));
     Motore_PD.muovi(static_cast<int>(vpd));
     Motore_AS.muovi(static_cast<int>(vas));
     Motore_PS.muovi(static_cast<int>(vps));
 }
+
 
 void Controller_class::trasla(float alfa, int velocita)
 {   //TODO: ottimizzare 
@@ -332,8 +357,14 @@ void Controller_class::ISR_PID()
         PID_angolo.Compute();
 
     float vas, vps, vpd, vad;
-    cinematica_inversa(heading_target, output_pid_omega, vas, vps, vpd, vad);
-    attua_max(vas, vps, vpd, vad);
+    if (usa_la_massima_velocita)
+        // TODO: usare muovi( ..)? che aggiorna i campi in movimento, velocita eccetera ?
+        // concettualmente il PID comanda come il programma?
+        cinematica_inversa_max(heading_target, output_pid_omega, vas, vps, vpd, vad);
+    else
+        cinematica_inversa(heading_target, velocita, output_pid_omega, vas, vps, vpd, vad);
+    
+    attua(vas, vps, vpd, vad);
 }
 
 void Controller_class::cose_che_deve_fare_nel_loop()

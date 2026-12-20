@@ -2,7 +2,7 @@
 
 void Bussola_class::begin()
 {
-  if (!Adafruit_BNO055::begin())
+  if (!Adafruit_BNO055::begin(OPERATION_MODE_IMUPLUS))
   {
     pinMode(LED_BUILTIN, OUTPUT);
     /* There was a problem detecting the BNO055 ... check your connections */

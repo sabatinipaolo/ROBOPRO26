@@ -30,7 +30,7 @@ void Controller_class::init()
 
 
     PID_angolo.SetSampleTimeUs(INTERVALLO_CAMPIONAMENTO_PID * 1000);
-    PID_angolo.SetOutputLimits(-255, 255);
+    PID_angolo.SetOutputLimits(- Motore::ZONA_PER_CORREZIONE_ANGOLARE,Motore::ZONA_PER_CORREZIONE_ANGOLARE );
     PID_angolo.SetMode(QuickPID::Control::timer);
     PID_angolo.SetControllerDirection(QuickPID::Action::reverse);
     PID_angolo.SetTunings(1, 0.0, 0.0); //batterie, maxpwm 
@@ -50,7 +50,7 @@ void Controller_class::init()
 void Controller_class::stop(){
         velocita=0;
         usa_la_massima_velocita=false;
-        heading_target=heading_attuale;
+        heading_target=heading_attuale; //TODO: e' corretto?? se lo fermo metre e' storto?
         for (int i=0 ; i<4; i++) 
             Motori[i].stop();
     }

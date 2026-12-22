@@ -16,6 +16,8 @@ class Motore
 {
 
 public:
+static constexpr float ZONA_PER_CORREZIONE_ANGOLARE = 20; 
+
     Motore(int pin1, int pin2, int pinpwm, int pin_enc1, int pin_enc2);
 
     Motore(const Motore &) = delete;            // impedisce copie di oggetti motori, Motore m(m2) (costruttore copia) genera errore

@@ -16,9 +16,9 @@ void setup()
     delay(100);
 
     Controller.init();
-    //Controller.pid_begin();
-    //Controller.muovi(5);
-    Controller.muovi(-0.0f,80.0f);
+    Controller.pid_begin();
+    Controller.muovi(5);
+    //Controller.muovi(-0.0f,80.0f);
     //Controller.stop();
    
 }
@@ -34,7 +34,7 @@ void loop()
     Controller.cose_che_deve_fare_nel_loop();
 
 
-    Serial.print("Heading target = "); Serial.println(Controller.heading_target);
+/*     Serial.print("Heading target = "); Serial.println(Controller.heading_target);
     Serial.print("alfa = "); Serial.println(Controller.alfa);
     Serial.print("velocita = "); Serial.println(Controller.velocita);
     //Serial.print("omega"); Serial.println(Controller.omega);
@@ -44,8 +44,8 @@ void loop()
     Serial.print("output_pid = "); Serial.println(Controller.output_pid_omega);
     Serial.print("angolo     = "); Serial.println(Bussola.get_angolo());
     
-    Serial.println("-------------------------");
-    delay(1000);
+    Serial.println("-------------------------"); */
+    delay(10);
     
 
 }

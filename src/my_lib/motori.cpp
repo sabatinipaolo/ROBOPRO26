@@ -21,24 +21,46 @@ void Motore::stop()
     analogWrite(pinpwm, LOW);
 }
 
-void Motore::muovi(int pwm)
+void Motore::muovi(float v)
 {
-    if (pwm == 0)
-        stop();
-    else if (pwm > 0)
-    {
+    int pwm = v_to_pwm(v);
 
+    if (pwm == 0)
+    {
+        stop();
+        return;
+    }
+    
+    if (v > 0)
+    {
         digitalWrite(pin1, HIGH);
         digitalWrite(pin2, LOW);
-        analogWrite(pinpwm, pwm);
     }
-    else if (pwm < 0)
+    else if (v < 0)
     {
         digitalWrite(pin1, LOW);
         digitalWrite(pin2, HIGH);
-        analogWrite(pinpwm, -pwm);
     };
+    analogWrite(pinpwm, pwm);
+    
 };
+
+int Motore::v_to_pwm(float v)
+{
+    float mag = fabsf(v);
+
+    if (mag < ZONA_MORTA)
+        return 0;
+
+    float pwm_f = PWM_MIN + (mag - ZONA_MORTA) * (PWM_MAX - PWM_MIN) / (V_MAX - ZONA_MORTA);
+
+    int pwm = (int)(pwm_f + 0.5f);
+    if (pwm < PWM_MIN)
+        pwm = PWM_MIN;
+    if (pwm > PWM_MAX)
+        pwm = PWM_MAX;
+    return pwm;
+}
 
 void Motore::ISR_encoder()
 { // semplicissima ISR da usare su interrupt del pin_enc1 su RISING

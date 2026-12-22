@@ -1,8 +1,16 @@
 #ifndef MOTORI_HPP
 #define MOTORI_HPP
 
-static constexpr unsigned long DELTA_T = 10;
-static constexpr int IMPULSI_PER_GIRO = (30 * 7.0f);
+//TODO : trasformare in membri? 
+static constexpr int PWM_MIN = 70;
+static constexpr int PWM_MAX = 255 ;
+static constexpr float ZONA_MORTA = 10;
+static constexpr float V_MAX = 100;
+
+//DELTA_T: tempo per evitare che aggiornamento delle rpm sia troppo frequente
+static constexpr unsigned long DELTA_T = 10; //ms  //TODO: valutare troppo grande?
+
+static constexpr int IMPULSI_PER_GIRO = ( 30 * 7 ); //30 gear reduction , 7 impulsi per giro albero motore 
 
 class Motore
 {
@@ -14,8 +22,9 @@ public:
     Motore &operator=(const Motore &) = delete; // m1=m2 genera errore
                                                 // vedi qui: https://www.stroustrup.com/C++11FAQ.html#default
 
-    void muovi(int pwm);
+    void muovi(float v);
     void stop();
+    int v_to_pwm(float v);
 
     float get_RPM() { return rpm; };
     void ISR_encoder();

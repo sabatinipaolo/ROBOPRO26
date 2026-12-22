@@ -3,8 +3,8 @@
 
 #include <QuickPID.h>
 
-constexpr int  INTERVALLO_CAMPIONAMENTO_PID = 20; // ms 
-constexpr int MAX_PWM=200;
+constexpr int  INTERVALLO_CAMPIONAMENTO_PID = 10; // ms 
+constexpr float VELOCITA_CROCIERA = 80; // velocita di crociera
 
 class Controller_class
 {
@@ -18,33 +18,13 @@ public:
 
     void stop();
     void muovi(float alfa);
-    void muovi(float alfa, int velocita);
+    void muovi(float alfa, float velocita);
     /**
      * @brief USARE CON PID DISABILITATO
      *  rototrasla il robot
      */
-    void muovi(float alfa, int velocita, float omega);
+    void muovi(float alfa, float velocita, float omega);
 
-    /**
-     * @brief DEPRECATED usare muovi( float alfa,int velocita)
-     */
-    void trasla(float alfa, int velocita);
-    
-    /**
-     * @brief DEPRECATED usare muovi( float alfa,int velocita,float omega)
-     */
-    void roto_trasla(float alfa, int velocita, float omega);
-
-    /**
-     * @brief DEPRECATED usare muovi( float alfa)
-     */
-    void trasla_max(float alfa);
-
-    /**
-     * @brief DEPRECATED 
-     */
-    void roto_trasla_max(float alfa, float omega);
-   
     /**
      * @brief DEPRECATED 
      */
@@ -100,10 +80,12 @@ private:
     QuickPID PID_angolo;
 
     float velocita=0;
+    float alfa=0;
     bool usa_la_massima_velocita=0;
-    int in_moto; 
-    void cinematica_inversa( float alfa, int velocita,float omega, float & vas, float & vps, float & vpd, float & vad );
-    void cinematica_inversa_max( float alfa,float omega, float & vas, float & vps, float & vpd, float & vad );
+    void cinematica_inversa_traslazione( float alfa, float velocita,float & vas, float & vps, float & vpd, float &vad);
+    void normalizza_al_massimo(float &vas, float &vps, float &vpd, float &vad);
+    void cinematica_inversa_aggiunge_angolare(float omega,float & vas, float & vps, float & vpd, float & vad );
+
     void attua(float vas, float vps, float vpd, float vad);
 
 };

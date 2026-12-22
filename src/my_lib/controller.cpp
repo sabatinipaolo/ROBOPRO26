@@ -5,12 +5,14 @@
 #include "bussola.hpp"
 #include <functional>
 
-constexpr float radice2_su2 = 0.70710678118654752440084436210485;
 constexpr float pi = 3.14159265358979323846;
 constexpr float quarantacinque_rad = 45 * pi / 180.0f;
 
 
-Controller_class::Controller_class() :in_moto(0), heading_attuale(0), heading_target(0), PID_angolo(&heading_attuale, &output_pid_omega, &heading_target)
+Controller_class::Controller_class() :
+    alfa(0),velocita(0),usa_la_massima_velocita(false), 
+    heading_attuale(0), heading_target(0), 
+    PID_angolo(&heading_attuale, &output_pid_omega, &heading_target)
 {
     //init();
 };
@@ -31,15 +33,10 @@ void Controller_class::init()
     PID_angolo.SetOutputLimits(-255, 255);
     PID_angolo.SetMode(QuickPID::Control::timer);
     PID_angolo.SetControllerDirection(QuickPID::Action::reverse);
-    //PID_angolo.SetTunings(0.05, 0.0, 0.0); //batterie, maxpwm 
+    PID_angolo.SetTunings(1, 0.0, 0.0); //batterie, maxpwm 
     //PID_angolo.SetTunings(0.01, 0.0, 0.0); //batterie, max_pwm 200 : abbastanza bene
     //PID_angolo.SetTunings(0.0250, 0.0, 0.0); //batterie, max_pwm 200 : bene
-      PID_angolo.SetTunings(0.0265, 0.0, 0.0); //batterie, max_pwm 200 : bene
-    //PID_angolo.SetTunings(0.0281, 0.0, 0.0); //batterie, max_pwm 200 : oscilla
-    //PID_angolo.SetTunings(0.0312, 0.0, 0.0); //batterie, max_pwm 200 : oscilla
-   
-    //PID_angolo.SetTunings(0.0375, 0.0, 0.0); //batterie, max_pwm 200 : oscilla
-   
+    
     
     Timer_per_pid = new HardwareTimer(TIM9); // TODO: definire alias per TIM9 e spostare in robopin.h
 
@@ -51,7 +48,6 @@ void Controller_class::init()
 }
 
 void Controller_class::stop(){
-        in_moto = 0;
         velocita=0;
         usa_la_massima_velocita=false;
         heading_target=heading_attuale;
@@ -60,31 +56,60 @@ void Controller_class::stop(){
     }
 
 void Controller_class::muovi(float alfa){
-    in_moto=1;
-    velocita=MAX_PWM;//in realta' non serve, perché poi sara' attuata la massima velocita' 
-    usa_la_massima_velocita=true;
+    this->alfa=alfa;
+    this->velocita=VELOCITA_CROCIERA ;//in realta' non serve, perché poi sara' attua la "massima ruota" 
+    this->usa_la_massima_velocita=true;
 
     float vas,vps,vpd,vad;
-    cinematica_inversa_max(alfa,0,vas,vps,vpd,vad);
+    cinematica_inversa_traslazione(alfa,1,vas,vps,vpd,vad); 
+    normalizza_al_massimo(vas,vps,vpd,vad);
     attua(vas,vps,vpd,vad);
     //TODO: reset pid?!
 }
 
-void Controller_class::muovi(float alfa, int velocita)
+void Controller_class::normalizza_al_massimo(float &vas, float &vps, float &vpd, float &vad)
 {
-    muovi(alfa, velocita, 0);
+    float max = std::max({abs(vas), abs(vps), abs(vpd), abs(vad) });
+
+    float k = VELOCITA_CROCIERA / max;
+    vad = vad * k;
+    vps = vps * k;
+    vas = vas * k;
+    vpd = vpd * k;
+}
+
+void Controller_class::muovi(float alfa, float velocita)
+{
+    this->alfa=alfa;
+    this->velocita=velocita;//in realta' non serve, perché poi sara' attua la "massima ruota" 
+    this->usa_la_massima_velocita=false;
+
+    float vas,vps,vpd,vad;
+    cinematica_inversa_traslazione(alfa,velocita,vas,vps,vpd,vad);
+    attua(vas,vps,vpd,vad);
 };
-void Controller_class::muovi(float alfa, int velocita, float omega)
+
+void Controller_class::muovi(float alfa, float velocita, float omega)
 {   //TODO: disabilitare il pid? certo l'intestazione 
     //      cambia ad una velocità omega,
     //      il pid agisce  
-    in_moto = 1;
     this->velocita = velocita;
-    usa_la_massima_velocita = false;
+    this->alfa=alfa;
+    this->usa_la_massima_velocita = false;
 
     float vas, vps, vpd, vad;
-    cinematica_inversa(alfa, velocita, omega, vas, vps, vpd, vad);
+    cinematica_inversa_traslazione(alfa, velocita, vas, vps, vpd, vad);
+    cinematica_inversa_aggiunge_angolare( omega, vas, vps, vpd, vad );
+
     attua(vas, vps, vpd, vad);
+};
+
+void Controller_class::cinematica_inversa_aggiunge_angolare(float omega,float & vas, float & vps, float & vpd, float & vad)
+{
+    vas += omega;
+    vps += omega;
+    vpd += omega;
+    vad += omega;
 };
 
 /* adottata convenzione  ROS vedi: https://control.ros.org/rolling/doc/ros2_controllers/doc/mobile_robot_kinematics.html#omnidirectional-wheeled-mobile-robots
@@ -103,58 +128,16 @@ void Controller_class::muovi(float alfa, int velocita, float omega)
                    -      |      +
 */
 
-void Controller_class::cinematica_inversa( float alfa, int velocita, float omega, float & vas, float & vps, float & vpd, float & vad )
+void Controller_class::cinematica_inversa_traslazione(float alfa, float velocita, float &vas, float &vps, float &vpd, float &vad)
 {
     float alfa_rad = alfa * pi / 180.0f;
-
-    float coseno = velocita * cos(alfa_rad + quarantacinque_rad) * in_moto;
-    float seno   = velocita * sin(alfa_rad + quarantacinque_rad) * in_moto;
-    
-    vad = -seno + omega;
-    vps =  seno + omega;
-
-    vas =  coseno + omega;
-    vpd = -coseno + omega;
-
-}
-void Controller_class::cinematica_inversa_max(float alfa, float omega, float &vas, float &vps, float &vpd, float &vad)
-{
-    cinematica_inversa(alfa, 1, omega, vas, vps, vpd, vad);
-
-    float max = std::max({abs(vad), abs(vps), abs(vas), abs(vpd)});
-    if (max == 0)
-        vad = vps = vas = vpd = 0;
-    else
-    {
-        float k = MAX_PWM / max;
-        vad = vad * k;
-        vps = vps * k;
-        vas = vas * k;
-        vpd = vpd * k;
-    }
+    vas =   velocita * cos(alfa_rad + quarantacinque_rad);
+    vpd =  -vas;
+    vad =  -velocita * sin(alfa_rad + quarantacinque_rad);
+    vps =  -vad;
 }
 
 void Controller_class::attua(float vas, float vps, float vpd, float vad){   
-    Motore_AD.muovi(static_cast<int>(vad));
-    Motore_PD.muovi(static_cast<int>(vpd));
-    Motore_AS.muovi(static_cast<int>(vas));
-    Motore_PS.muovi(static_cast<int>(vps));
-}
-
-
-void Controller_class::trasla(float alfa, int velocita)
-{   //TODO: ottimizzare 
-    
-    float alfa_rad = alfa * pi / 180.0f;
-
-    float cosa = cos(alfa_rad + quarantacinque_rad);
-    float sina = sin(alfa_rad + quarantacinque_rad);
-
-    int vad = static_cast<int>(-velocita * radice2_su2 * sina);
-    int vps = -vad;
-
-    int vas = static_cast<int>(velocita * radice2_su2 * cosa);
-    int vpd = -vas;
 
     Motore_AD.muovi(vad);
     Motore_PD.muovi(vpd);
@@ -162,93 +145,7 @@ void Controller_class::trasla(float alfa, int velocita)
     Motore_PS.muovi(vps);
 }
 
-void Controller_class::roto_trasla(float alfa, int velocita, float omega)
-{   //TODO: ottimizzare 
-    
-    float alfa_rad = alfa * pi / 180.0f;
 
-    float cosa = cos(alfa_rad + quarantacinque_rad);
-    float sina = sin(alfa_rad + quarantacinque_rad);
-
-    float appo_sina=-velocita * sina;
-
-    int vad = static_cast<int>(appo_sina + omega);
-    int vps = static_cast<int>(-appo_sina + omega);
-
-    float appo_cosa=velocita * cosa ;
-    int vas = static_cast<int>(appo_cosa+omega);
-    int vpd = static_cast<int>(-appo_cosa+omega);
-
-    Motore_AD.muovi(vad);
-    Motore_PD.muovi(vpd);
-    Motore_AS.muovi(vas);
-    Motore_PS.muovi(vps);
-}
-
-void Controller_class::trasla_max(float alfa)
-{   //TODO: ottimizzare 
-    
-    float alfa_rad = alfa * pi / 180.0f;
-
-    float cosa = cos(alfa_rad + quarantacinque_rad);
-    float sina = sin(alfa_rad + quarantacinque_rad);
-
-    int vad,vas,vps,vpd;
-
-    if (abs(sina) > abs(cosa)) // TODO : trasformare in confronto su angolo ..
-    {
-        vad = -255;
-        vps = -vad;
-        vas = static_cast<int>(255 * cosa / sina);
-        vpd = -vas;
-    }
-    else
-    {
-        vad = static_cast<int>(-255 * sina / cosa);
-        vps = -vad;
-        vas = 255;
-        vpd = -vas;
-    }
-
-    Motore_AD.muovi(vad);
-    Motore_PD.muovi(vpd);
-    Motore_AS.muovi(vas);
-    Motore_PS.muovi(vps);
-}
-
-void Controller_class::roto_trasla_max(float alfa, float omega)
-{   //TODO: ottimizzare 
-    
-    float alfa_rad = alfa * pi / 180.0f;
-
-    float cosa = cos(alfa_rad + quarantacinque_rad);
-    float sina = sin(alfa_rad + quarantacinque_rad);
-
-    float appo_sina= -sina;
-
-    float vad = (appo_sina + omega);
-    float vps = (-appo_sina + omega);
-
-    float appo_cosa=  cosa ;
-    float vas =(appo_cosa+omega);
-    float vpd =(-appo_cosa+omega);
-
-    float max = vad;
-    if (  vps > max) max=vps;
-    if (  vas > max) max=vas;
-    if (  vpd > max) max=vpd;
-
-    float k= 250/max;
-    vad *= k;
-    vps *= k;
-    vas *= k;
-    vpd *= k;
-
-    Motore_AD.muovi(static_cast<int>( vad) );
-    Motore_PD.muovi(static_cast<int>( vpd) );
-    Motore_AS.muovi(static_cast<int>( vas) );
-    Motore_PS.muovi(static_cast<int>( vps) );
-}
 
 /*            N
          NO   |   NE
@@ -352,18 +249,23 @@ void Controller_class::ISR_PID()
     heading_attuale= Bussola.get_angolo();
 
     if ( abs(heading_attuale - heading_target) < 1 )
-        output_pid_omega = 0;
-    else
-        PID_angolo.Compute();
+        {output_pid_omega = 0; return;}
+   
+    PID_angolo.Compute();
 
     float vas, vps, vpd, vad;
     if (usa_la_massima_velocita)
-        // TODO: usare muovi( ..)? che aggiorna i campi in movimento, velocita eccetera ?
-        // concettualmente il PID comanda come il programma?
-        cinematica_inversa_max(heading_target, output_pid_omega, vas, vps, vpd, vad);
+    {
+        cinematica_inversa_traslazione(alfa, 1 , vas, vps, vpd, vad);
+        normalizza_al_massimo(vas, vps, vpd, vad);
+        cinematica_inversa_aggiunge_angolare(output_pid_omega, vas, vps, vpd, vad);
+    }
     else
-        cinematica_inversa(heading_target, velocita, output_pid_omega, vas, vps, vpd, vad);
-    
+    {
+        cinematica_inversa_traslazione(alfa, velocita, vas, vps, vpd, vad);
+        cinematica_inversa_aggiunge_angolare(output_pid_omega, vas, vps, vpd, vad);
+    }
+
     attua(vas, vps, vpd, vad);
 }
 

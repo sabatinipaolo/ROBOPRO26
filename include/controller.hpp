@@ -83,10 +83,25 @@ private:
     float alfa=0;
 
     float vas,vps,vpd,vad=0;
-    void cinematica_inversa_traslazione( float alfa, float velocita);
-    void cinematica_inversa_traslazione_rotazione(float alfa, float velocita, float omega);
-    void normalizza_al_massimo();
+
+    /// @brief calcola e valorizza le velocita' dei quattro motori per traslare il robot
+    /// @param alfa angolo di direzione [-180,180]
+    /// @param velocita velocita' [ 0,100 ]  
+    void velocita_motori_da_cinematica_inversa_traslazione( float alfa, float velocita);
     
+    /// @brief calcola e valorizza le velocita' dei quattro motori per roto - traslare il robot
+    ///        USARE CON PID DISABILITATO
+    /// @param alfa angolo di direzione [-180,180]
+    /// @param velocita velocita' [ 0,100 ]
+    /// @param omega WIP : da definire l'unita di misura ...//TODO
+    void velocita_motori_da_cinematica_inversa_traslazione_rotazione(float alfa, float velocita, float omega);
+    
+    /// @brief modifica le velocita' dei motori in modo che almeno una vada alla velocita massima
+    void normalizza_velocita_motori_al_massimo();
+    
+    /// @brief fa muovere i motori alle velocita specificate 
+    ///         NON modifica le velocita membro 
+    /// @param vas,vps,vpd,vad velocita
     void attua(float vas, float vps, float vpd, float vad);
 
 };

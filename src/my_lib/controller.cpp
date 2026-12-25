@@ -59,13 +59,13 @@ void Controller_class::muovi(float alfa){
     this->alfa=alfa;
     this->velocita=VELOCITA_CROCIERA ;//in realta' non serve, perché poi sara' attua la "massima ruota" 
 
-    cinematica_inversa_traslazione(alfa,1); 
-    normalizza_al_massimo();
+    velocita_motori_da_cinematica_inversa_traslazione(alfa,1); 
+    normalizza_velocita_motori_al_massimo();
     attua(vas,vps,vpd,vad);
     //TODO: reset pid?!
 }
 
-void Controller_class::normalizza_al_massimo()
+void Controller_class::normalizza_velocita_motori_al_massimo()
 {
     float max = std::max({abs(vas), abs(vps), abs(vpd), abs(vad) });
 
@@ -81,7 +81,7 @@ void Controller_class::muovi(float alfa, float velocita)
     this->alfa=alfa;
     this->velocita=velocita;//in realta' non serve, perché poi sara' attua la "massima ruota" 
 
-    cinematica_inversa_traslazione(alfa,velocita);
+    velocita_motori_da_cinematica_inversa_traslazione(alfa,velocita);
     attua(vas,vps,vpd,vad);
 };
 
@@ -92,7 +92,7 @@ void Controller_class::muovi(float alfa, float velocita, float omega)
     this->velocita = velocita;
     this->alfa=alfa;
 
-    cinematica_inversa_traslazione_rotazione(alfa, velocita,omega);
+    velocita_motori_da_cinematica_inversa_traslazione_rotazione(alfa, velocita,omega);
     attua(vas, vps, vpd, vad);
     
 };
@@ -114,7 +114,7 @@ void Controller_class::muovi(float alfa, float velocita, float omega)
                    -      |      +
 */
 
-void Controller_class::cinematica_inversa_traslazione(float alfa, float velocita)
+void Controller_class::velocita_motori_da_cinematica_inversa_traslazione(float alfa, float velocita)
 {
     float alfa_rad = alfa * pi / 180.0f;
     vas =   velocita * cos(alfa_rad + quarantacinque_rad);
@@ -123,9 +123,9 @@ void Controller_class::cinematica_inversa_traslazione(float alfa, float velocita
     vps =  -vad;
 }
 
-void Controller_class::cinematica_inversa_traslazione_rotazione(float alfa, float velocita, float omega)
+void Controller_class::velocita_motori_da_cinematica_inversa_traslazione_rotazione(float alfa, float velocita, float omega)
 {
-    cinematica_inversa_traslazione(alfa,velocita);
+    velocita_motori_da_cinematica_inversa_traslazione(alfa,velocita);
 
     vas +=  omega;
     vps +=  omega;

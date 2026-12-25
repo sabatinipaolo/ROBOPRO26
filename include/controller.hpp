@@ -81,11 +81,12 @@ private:
 
     float velocita=0;
     float alfa=0;
-    bool usa_la_massima_velocita=0;
-    void cinematica_inversa_traslazione( float alfa, float velocita,float & vas, float & vps, float & vpd, float &vad);
-    void normalizza_al_massimo(float &vas, float &vps, float &vpd, float &vad);
-    void cinematica_inversa_aggiunge_angolare(float omega,float & vas, float & vps, float & vpd, float & vad );
 
+    float vas,vps,vpd,vad=0;
+    void cinematica_inversa_traslazione( float alfa, float velocita);
+    void cinematica_inversa_traslazione_rotazione(float alfa, float velocita, float omega);
+    void normalizza_al_massimo();
+    
     void attua(float vas, float vps, float vpd, float vad);
 
 };

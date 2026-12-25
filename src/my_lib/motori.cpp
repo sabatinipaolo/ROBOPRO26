@@ -24,30 +24,35 @@ void Motore::stop()
 void Motore::muovi(float v)
 {
     int pwm = v_to_pwm(v);
+    attua_pwm(pwm);
+};
 
+void Motore::attua_pwm(int pwm)
+{
     if (pwm == 0)
     {
         stop();
         return;
     }
-    
-    if (v > 0)
+
+    if (pwm > 0)
     {
         digitalWrite(pin1, HIGH);
         digitalWrite(pin2, LOW);
+        analogWrite(pinpwm, pwm);
     }
-    else if (v < 0)
+    else if (pwm < 0)
     {
         digitalWrite(pin1, LOW);
         digitalWrite(pin2, HIGH);
+        analogWrite(pinpwm, -pwm);
     };
-    analogWrite(pinpwm, pwm);
-    
-};
+}
 
 int Motore::v_to_pwm(float v)
 {
     float mag = fabsf(v);
+    int segno = (v > 0 ? 1 : -1);
 
     if (mag < ZONA_MORTA)
         return 0;
@@ -59,7 +64,7 @@ int Motore::v_to_pwm(float v)
         pwm = PWM_MIN;
     if (pwm > PWM_MAX)
         pwm = PWM_MAX;
-    return pwm;
+    return segno * pwm;
 }
 
 void Motore::ISR_encoder()

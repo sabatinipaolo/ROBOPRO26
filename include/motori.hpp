@@ -26,7 +26,8 @@ static constexpr float ZONA_PER_CORREZIONE_ANGOLARE = 20;
 
     void muovi(float v);
     void stop();
-    int v_to_pwm(float v);
+    
+    
 
     float get_RPM() { return rpm; };
     void ISR_encoder();
@@ -40,7 +41,9 @@ static constexpr float ZONA_PER_CORREZIONE_ANGOLARE = 20;
 
 private:
     float rpm = 0;
-
+    
+    int v_to_pwm(float v);
+    void attua_pwm( int pwm );
     // variabili per calcolo RPM
     volatile unsigned long conta_impulsi_encoder = 0; // dovremmo aver un overflof ogni 600 ore circa ..
     volatile unsigned long ultimo_conteggio_impulsi = 0;

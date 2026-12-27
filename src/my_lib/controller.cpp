@@ -32,7 +32,6 @@ void Controller_class::init()
     PID_angolo.SetSampleTimeUs(INTERVALLO_CAMPIONAMENTO_PID * 1000);
     PID_angolo.SetOutputLimits(- ZONA_PER_CORREZIONE_ANGOLARE,ZONA_PER_CORREZIONE_ANGOLARE );
     PID_angolo.SetMode(QuickPID::Control::timer);
-    PID_angolo.SetControllerDirection(QuickPID::Action::reverse);
     PID_angolo.SetTunings(1, 0.0, 0.0); //TODO: fare il tuning preciso
     
     Timer_per_pid = new HardwareTimer(TIM9); // TODO: definire alias per TIM9 e spostare in robopin.h
@@ -127,10 +126,10 @@ void Controller_class::velocita_motori_da_cinematica_inversa_traslazione_rotazio
 {
     velocita_motori_da_cinematica_inversa_traslazione(alfa,velocita);
 
-    vas +=  omega;
-    vps +=  omega;
-    vpd +=  omega;
-    vad +=  omega;
+    vas -=  omega;
+    vps -=  omega;
+    vpd -=  omega;
+    vad -=  omega;
 }
 
 void Controller_class::attua(float vas, float vps, float vpd, float vad){   
@@ -181,7 +180,7 @@ void Controller_class::ISR_PID()
    
     PID_angolo.Compute();
 
-    attua(vas + output_pid_omega, vps + output_pid_omega, vpd + output_pid_omega, vad + output_pid_omega);
+    attua(vas - output_pid_omega, vps - output_pid_omega, vpd - output_pid_omega, vad - output_pid_omega);
 }
 
 void Controller_class::cose_che_deve_fare_nel_loop()

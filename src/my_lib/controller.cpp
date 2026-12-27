@@ -33,10 +33,7 @@ void Controller_class::init()
     PID_angolo.SetOutputLimits(- ZONA_PER_CORREZIONE_ANGOLARE,ZONA_PER_CORREZIONE_ANGOLARE );
     PID_angolo.SetMode(QuickPID::Control::timer);
     PID_angolo.SetControllerDirection(QuickPID::Action::reverse);
-    PID_angolo.SetTunings(1, 0.0, 0.0); //batterie, maxpwm 
-    //PID_angolo.SetTunings(0.01, 0.0, 0.0); //batterie, max_pwm 200 : abbastanza bene
-    //PID_angolo.SetTunings(0.0250, 0.0, 0.0); //batterie, max_pwm 200 : bene
-    
+    PID_angolo.SetTunings(1, 0.0, 0.0); //TODO: fare il tuning preciso
     
     Timer_per_pid = new HardwareTimer(TIM9); // TODO: definire alias per TIM9 e spostare in robopin.h
 

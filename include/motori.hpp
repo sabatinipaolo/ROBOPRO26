@@ -2,7 +2,7 @@
 #define MOTORI_HPP
 
 //TODO : trasformare in membri? 
-static constexpr int PWM_MIN = 70;
+static constexpr int PWM_MIN = 30;
 static constexpr int PWM_MAX = 255 ;
 static constexpr float ZONA_MORTA = 10;
 static constexpr float V_MAX = 100;
@@ -16,7 +16,7 @@ class Motore
 {
 
 public:
-static constexpr float ZONA_PER_CORREZIONE_ANGOLARE = 20; 
+ 
 
     Motore(int pin1, int pin2, int pinpwm, int pin_enc1, int pin_enc2);
 

@@ -5,7 +5,7 @@
 
 constexpr int  INTERVALLO_CAMPIONAMENTO_PID = 10; // ms 
 constexpr float VELOCITA_CROCIERA = 80; // velocita di crociera
-
+constexpr float ZONA_PER_CORREZIONE_ANGOLARE = 20; 
 class Controller_class
 {
 public:

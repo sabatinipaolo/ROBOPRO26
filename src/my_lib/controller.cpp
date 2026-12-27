@@ -140,6 +140,71 @@ void Controller_class::attua(float vas, float vps, float vpd, float vad){
 
 
 
+
+
+void Controller_class::ISR_encoder_Motore_AD()
+{
+    Motore_AD.ISR_encoder();
+}
+
+void Controller_class::ISR_encoder_Motore_PD()
+{
+    Motore_PD.ISR_encoder();
+}
+
+void Controller_class::ISR_encoder_Motore_PS()
+{
+    Motore_PS.ISR_encoder();
+}
+
+void Controller_class::ISR_encoder_Motore_AS()
+{
+    Motore_AS.ISR_encoder();
+}
+
+void Controller_class::aggiorna_RPM_dei_quattro_motori()
+{ // dura circa 7 -8  us (microsecondi) //TODO: verificare
+    for (int i = 0; i < 4; i++)
+    {
+        Motori[i].aggiorna_lettura_rpm();
+    }
+}
+void Controller_class::ISR_PID()
+{
+    heading_attuale= Bussola.get_angolo();
+
+    if ( abs(heading_attuale - heading_target) < 1 )
+        {output_pid_omega = 0; return;}
+   
+    PID_angolo.Compute();
+
+    attua(vas + output_pid_omega, vps + output_pid_omega, vpd + output_pid_omega, vad + output_pid_omega);
+}
+
+void Controller_class::cose_che_deve_fare_nel_loop()
+{   //TODO: una volta che la bussola sara' gestita da un INT 
+    //      puoi inserire uno stato per verificare 
+    //      se e' veramente necessario leggere su i2c
+    //      e sprecare cicli macchina ...
+    // VERIFICARE se aggiorna angolo dura sufficientemente poco 
+    //      da  essere inerita nell'isr del pid
+    //       e risolvere il jitter  
+    Bussola.aggiorna_angolo();
+}
+
+Controller_class Controller;
+
+
+
+
+
+
+
+
+
+
+
+///   DEPRECATI 
 /*            N
          NO   |   NE
             \   /
@@ -209,55 +274,3 @@ void Controller_class::trasla_nord_ovest(int pwm){
 };
 
 
-
-void Controller_class::ISR_encoder_Motore_AD()
-{
-    Motore_AD.ISR_encoder();
-}
-
-void Controller_class::ISR_encoder_Motore_PD()
-{
-    Motore_PD.ISR_encoder();
-}
-
-void Controller_class::ISR_encoder_Motore_PS()
-{
-    Motore_PS.ISR_encoder();
-}
-
-void Controller_class::ISR_encoder_Motore_AS()
-{
-    Motore_AS.ISR_encoder();
-}
-
-void Controller_class::aggiorna_RPM_dei_quattro_motori()
-{ // dura circa 7 -8  us (microsecondi) //TODO: verificare
-    for (int i = 0; i < 4; i++)
-    {
-        Motori[i].aggiorna_lettura_rpm();
-    }
-}
-void Controller_class::ISR_PID()
-{
-    heading_attuale= Bussola.get_angolo();
-
-    if ( abs(heading_attuale - heading_target) < 1 )
-        {output_pid_omega = 0; return;}
-   
-    PID_angolo.Compute();
-
-    attua(vas + output_pid_omega, vps + output_pid_omega, vpd + output_pid_omega, vad + output_pid_omega);
-}
-
-void Controller_class::cose_che_deve_fare_nel_loop()
-{   //TODO: una volta che la bussola sara' gestita da un INT 
-    //      puoi inserire uno stato per verificare 
-    //      se e' veramente necessario leggere su i2c
-    //      e sprecare cicli macchina ...
-    // VERIFICARE se aggiorna angolo dura sufficientemente poco 
-    //      da  essere inerita nell'isr del pid
-    //       e risolvere il jitter  
-    Bussola.aggiorna_angolo();
-}
-
-Controller_class Controller;

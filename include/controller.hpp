@@ -6,6 +6,7 @@
 constexpr int  INTERVALLO_CAMPIONAMENTO_PID = 10; // ms 
 constexpr float VELOCITA_CROCIERA = 80; // velocita di crociera
 constexpr float ZONA_PER_CORREZIONE_ANGOLARE = 20; 
+
 class Controller_class
 {
 public:
@@ -25,40 +26,6 @@ public:
      */
     void muovi(float alfa, float velocita, float omega);
 
-    /**
-     * @brief DEPRECATED 
-     */
-    void trasla_nord(int pwm);
-
-    /**
-     * @brief DEPRECATED 
-     */
-    void trasla_nord_est(int pwm);
-
-    /**
-     * @brief DEPRECATED 
-     */    void trasla_est(int pwm);
-    void trasla_sud_est(int pwm);
-
-    /**
-     * @brief DEPRECATED 
-     */
-    void trasla_sud(int pwm);
-
-    /**
-     * @brief DEPRECATED 
-     */
-    void trasla_sud_ovest(int pwm );
-
-    /**
-     * @brief DEPRECATED 
-     */
-    void trasla_ovest(int pwm);
-
-    /**
-     * @brief DEPRECATED 
-     */
-    void trasla_nord_ovest(int pwm);
     
     // 4 ISR static
     static void ISR_encoder_Motore_AD();
@@ -104,6 +71,43 @@ private:
     ///         NON modifica le velocita membro 
     /// @param vas,vps,vpd,vad velocita
     void attua(float vas, float vps, float vpd, float vad);
+
+public:   // DEPRECATI //
+/**
+     * @brief DEPRECATED 
+     */
+    void trasla_nord(int pwm);
+
+    /**
+     * @brief DEPRECATED 
+     */
+    void trasla_nord_est(int pwm);
+
+    /**
+     * @brief DEPRECATED 
+     */    void trasla_est(int pwm);
+    void trasla_sud_est(int pwm);
+
+    /**
+     * @brief DEPRECATED 
+     */
+    void trasla_sud(int pwm);
+
+    /**
+     * @brief DEPRECATED 
+     */
+    void trasla_sud_ovest(int pwm );
+
+    /**
+     * @brief DEPRECATED 
+     */
+    void trasla_ovest(int pwm);
+
+    /**
+     * @brief DEPRECATED 
+     */
+    void trasla_nord_ovest(int pwm);
+    
 
 };
 

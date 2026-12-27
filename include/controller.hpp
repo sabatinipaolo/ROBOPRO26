@@ -70,12 +70,13 @@ public:
 
     void cose_che_deve_fare_nel_loop();
 
-    float output_pid_omega; //TODO: rendere privata
-    float heading_attuale; //TODO: rendere privata
+
 private:
     HardwareTimer *Timer_per_pid;
     void ISR_PID();
 
+    float output_pid_omega; 
+    float heading_attuale; 
     float heading_target;
     QuickPID PID_angolo;
 

@@ -86,14 +86,17 @@ void Controller_class::muovi(float alfa, float velocita, float omega)
 {   //TODO: disabilitare il pid? certo l'intestazione 
     //      cambia ad una velocità omega,
     //      il pid agisce  
+    
     this->velocita = velocita;
     this->alfa=alfa;
 
     velocita_motori_da_cinematica_inversa_traslazione_rotazione(alfa, velocita,omega);
     attua(vas, vps, vpd, vad);
     
+}
+void Controller_class::cambia_heading(float alfa) {
+    heading_target= alfa;
 };
-
 
 /* adottata convenzione  ROS vedi: https://control.ros.org/rolling/doc/ros2_controllers/doc/mobile_robot_kinematics.html#omnidirectional-wheeled-mobile-robots
                           ^  x

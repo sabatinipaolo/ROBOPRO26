@@ -26,6 +26,7 @@ public:
      */
     void muovi(float alfa, float velocita, float omega);
 
+    void cambia_heading( float alfa); 
     
     // 4 ISR static
     static void ISR_encoder_Motore_AD();

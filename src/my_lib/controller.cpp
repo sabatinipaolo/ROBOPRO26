@@ -10,7 +10,8 @@ constexpr float quarantacinque_rad = 45 * pi / 180.0f;
 
 
 Controller_class::Controller_class() :
-    alfa(0),velocita(0),vas(0),vps(0),vpd(0),vad(0), 
+    alfa(0),velocita(0),vas(0),vps(0),vpd(0),vad(0),
+    usa_la_velocita_massima(false), 
     heading_attuale(0), heading_target(0), 
     PID_angolo(&heading_attuale, &output_pid_omega, &heading_target)
 {
@@ -30,7 +31,8 @@ void Controller_class::init()
 
 
     PID_angolo.SetSampleTimeUs(INTERVALLO_CAMPIONAMENTO_PID * 1000);
-    PID_angolo.SetOutputLimits(- ZONA_PER_CORREZIONE_ANGOLARE,ZONA_PER_CORREZIONE_ANGOLARE );
+    //PID_angolo.SetOutputLimits(- ZONA_PER_CORREZIONE_ANGOLARE,ZONA_PER_CORREZIONE_ANGOLARE );
+    PID_angolo.SetOutputLimits(- 100,100 );
     PID_angolo.SetMode(QuickPID::Control::timer);
     PID_angolo.SetTunings(1, 0.0, 0.0); //TODO: fare il tuning preciso
     
@@ -54,6 +56,7 @@ void Controller_class::stop()
 void Controller_class::muovi(float alfa){
     this->alfa=alfa;
     this->velocita=VELOCITA_CROCIERA ;//in realta' non serve, perché poi sara' attua la "massima ruota" 
+    usa_la_velocita_massima= true;
 
     velocita_motori_da_cinematica_inversa_traslazione(alfa,1); 
     normalizza_velocita_motori_al_massimo();
@@ -76,6 +79,7 @@ void Controller_class::muovi(float alfa, float velocita)
 {
     this->alfa=alfa;
     this->velocita=velocita;//in realta' non serve, perché poi sara' attua la "massima ruota" 
+    usa_la_velocita_massima=false;
 
     velocita_motori_da_cinematica_inversa_traslazione(alfa,velocita);
     attua(vas,vps,vpd,vad);
@@ -88,6 +92,7 @@ void Controller_class::muovi(float alfa, float velocita, float omega)
     
     this->velocita = velocita;
     this->alfa=alfa;
+    usa_la_velocita_massima=false;
 
     velocita_motori_da_cinematica_inversa_traslazione_rotazione(alfa, velocita,omega);
     attua(vas, vps, vpd, vad);
@@ -116,9 +121,10 @@ void Controller_class::cambia_heading(float alfa) {
 void Controller_class::velocita_motori_da_cinematica_inversa_traslazione(float alfa, float velocita)
 {
     float alfa_rad = alfa * pi / 180.0f;
-    vas =   velocita * cos(alfa_rad + quarantacinque_rad);
+    float heading_rad = heading_target * pi /180.0f;
+    vas =   velocita * cos(alfa_rad + quarantacinque_rad - heading_rad);
     vpd =  -vas;
-    vad =  -velocita * sin(alfa_rad + quarantacinque_rad);
+    vad =  -velocita * sin(alfa_rad + quarantacinque_rad - heading_rad);
     vps =  -vad;
 }
 
@@ -176,11 +182,17 @@ void Controller_class::ISR_PID()
     heading_attuale= Bussola.get_angolo();
 
     if ( abs(heading_attuale - heading_target) < 1 )
-        {output_pid_omega = 0; return;}
-   
-    PID_angolo.Compute();
+        output_pid_omega = 0; 
+    else
+        PID_angolo.Compute();
 
-    attua(vas - output_pid_omega, vps - output_pid_omega, vpd - output_pid_omega, vad - output_pid_omega);
+    velocita_motori_da_cinematica_inversa_traslazione(alfa,velocita);
+
+    if ( usa_la_velocita_massima ){
+        normalizza_velocita_motori_al_massimo();    
+    }
+
+    attua(vas=vas - output_pid_omega, vps=vps - output_pid_omega, vpd=vpd - output_pid_omega, vad=vad - output_pid_omega);
 }
 
 void Controller_class::cose_che_deve_fare_nel_loop()

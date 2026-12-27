@@ -51,6 +51,8 @@ private:
     float velocita=0;
     float alfa=0;
 
+    bool usa_la_velocita_massima = false;
+
     float vas,vps,vpd,vad=0;
 
     /// @brief calcola e valorizza le velocita' dei quattro motori per traslare il robot

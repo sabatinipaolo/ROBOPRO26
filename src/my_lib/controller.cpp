@@ -48,7 +48,6 @@ void Controller_class::init()
 void Controller_class::stop()
 {
     velocita = vas = vps = vpd = vad = 0;
-    heading_target = heading_attuale; // TODO: e' corretto?? se lo fermo metre e' storto?
     for (int i = 0; i < 4; i++)
         Motori[i].stop();
 }
